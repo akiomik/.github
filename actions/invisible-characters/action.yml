@@ -1,0 +1,8 @@
+name: Check for invisible characters
+description: Fails when a tracked text file holds invisible characters that can hide code from a reader
+runs:
+  using: composite
+  steps:
+    - name: Check for invisible characters
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/check.sh"'
