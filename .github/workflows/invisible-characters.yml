@@ -1,0 +1,33 @@
+name: Invisible characters
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: actions/invisible-characters/test.sh
+
+      # test.sh runs the script alone. These steps run the action itself.
+      - uses: $/actions/invisible-characters
+      - name: Add a file with a hidden character
+        run: |
+          printf 'a\xE2\x80\xAEb\n' > hidden.txt
+          git add hidden.txt
+      - uses: $/actions/invisible-characters
+        id: hidden
+        continue-on-error: true
+      - name: Require the action to fail
+        run: test "$OUTCOME" = failure
+        env:
+          OUTCOME: ${{ steps.hidden.outcome }}
