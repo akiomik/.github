@@ -10,7 +10,7 @@ steps:
 
 - Needs a Linux runner and a checkout. It is one `git grep`, with nothing to install.
 - [check.sh](check.sh) holds the rules, and [test.sh](test.sh) an example of each, including what is known to get through.
-- It also finds directional marks in Arabic and Hebrew text, and the flags of England, Scotland and Wales, which hide nothing.
+- It also finds some text that hides nothing: directional marks in Arabic and Hebrew, a joiner next to ASCII such as a literal one in a regular expression, and the flags of England, Scotland and Wales. In code, write the character as an escape.
 
 ## Changing a rule
 

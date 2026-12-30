@@ -26,12 +26,13 @@ rules=(
   -e '[\x{21}-\x{7E}][\x{200C}\x{200D}\x{FE00}-\x{FE0E}\x{E0100}-\x{E01EF}]'
 )
 
-# -I skips binary files. Reading attributes from the empty tree keeps a
-# .gitattributes in the repository from marking a text file as binary.
+# -I skips binary files. A .gitattributes in the repository could make a text
+# file look like one, by marking it or by changing its encoding on checkout. So
+# attributes come from the empty tree, and contents from the index.
 empty_tree=$(git hash-object -t tree /dev/null)
 
 status=0
-LC_ALL=C.UTF-8 git --attr-source="$empty_tree" grep -nIP "${rules[@]}" -- . || status=$?
+LC_ALL=C.UTF-8 git --attr-source="$empty_tree" grep --cached -nIP "${rules[@]}" -- . || status=$?
 
 # git grep exits with 0 on a match, 1 on none and more on an error.
 case $status in

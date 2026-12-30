@@ -80,6 +80,8 @@ fail flag-of-england            \U0001F3F4\U000E0067\U000E0062\U000E0065\U000E00
 fail right-to-left-mark-in-hebrew \u05E9C++\u200F\u05E9
 
 miss selector-after-each-kanji  \u845B\U000E0100\u845B\U000E0101
+miss emoji-selector-in-a-name   a\uFE0F
+miss grapheme-joiner-in-a-name  a\u034F
 miss soft-hyphen                a\u00ADb
 miss byte-order-mark            a\uFEFFb
 miss spaces-and-tabs            a\x20\t\x20\t
@@ -87,14 +89,18 @@ miss nul-byte                   \x00\u202E
 miss encoded-code               eval(atob("YWxlcnQoMSk="))
 EXAMPLES
 
-repo=$tmp/attributes
-new_repo "$repo" sample.txt 'a\u202Eb'
-printf '* binary\n' > "$repo/.gitattributes"
-git -C "$repo" add .
-status=0
-(cd "$repo" && "$check") > /dev/null 2>&1 || status=$?
-[[ $status -eq 1 ]] && got=ok || got=FAILED
-report "$got" "fail marked-as-binary (exit $status)"
+# Attributes that make git grep take a text file for a binary one
+for attribute in binary working-tree-encoding=UTF-16; do
+  repo=$tmp/$attribute
+  new_repo "$repo" sample.txt 'a\u202Eb'
+  printf '* %s\n' "$attribute" > "$repo/.gitattributes"
+  rm "$repo/sample.txt"
+  git -C "$repo" checkout --quiet -- sample.txt
+  status=0
+  (cd "$repo" && "$check") > /dev/null 2>&1 || status=$?
+  [[ $status -eq 1 ]] && got=ok || got=FAILED
+  report "$got" "fail attribute $attribute (exit $status)"
+done
 
 mkdir "$tmp/no-repository"
 status=0
