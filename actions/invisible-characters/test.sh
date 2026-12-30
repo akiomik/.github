@@ -7,7 +7,7 @@
 #
 # Contents go through printf, so no invisible character is in this file.
 set -euo pipefail
-export LC_ALL=C.UTF-8
+export LC_ALL=C.UTF-8 # for \u and \U in printf
 
 check=$(cd "$(dirname "$0")" && pwd)/check.sh
 tmp=$(mktemp -d)
@@ -27,40 +27,42 @@ new_repo() {
   git -C "$1" add .
 }
 
+# example WANT NAME CONTENT
+example() {
+  local repo=$tmp/$2 status=0 output got=FAILED
+  new_repo "$repo" sample.txt "$3"
+  output=$(cd "$repo" && LC_ALL=C "$check" 2>&1) || status=$?
+  case $1 in
+    fail) [[ $status -eq 1 && $output == *sample.txt:1:* ]] && got=ok ;;
+    pass | miss) [[ $status -eq 0 ]] && got=ok ;;
+  esac
+  report "$got" "$1 $2 (exit $status)"
+}
+
+# Characters that have to be found on their own, with both ends of each range
+for code in 061C 200B 200E 200F 202A 202E 2060 2064 2066 2069 115F 1160 3164 \
+  FFA0 E000 F8FF E0000 E007F F0000 10FFFD; do
+  example fail "U+$code" "$(printf '\\U%08X' "0x$code")"
+done
+
 while read -r want name content; do
   [[ -z $want || $want == '#'* ]] && continue
-  repo=$tmp/$name
-  new_repo "$repo" sample.txt "$content"
-  status=0
-  output=$(cd "$repo" && "$check" 2>&1) || status=$?
-  case $want in
-    fail) [[ $status -eq 1 && $output == *sample.txt:1:* ]] && got=ok || got=FAILED ;;
-    pass | miss) [[ $status -eq 0 ]] && got=ok || got=FAILED ;;
-    *) got=FAILED ;;
-  esac
-  report "$got" "$want $name (exit $status)"
+  example "$want" "$name" "$content"
 done <<'EXAMPLES'
-fail bidi-override              a\u202Eb
-fail bidi-isolate               \u2066a\u2069
-fail left-to-right-mark         a\u200Eb
-fail right-to-left-mark         a\u200Fb
-fail arabic-letter-mark         a\u061Cb
-fail zero-width-space           a\u200Bb
-fail word-joiner                a\u2060b
-fail invisible-times            a\u2062b
-fail hangul-filler              {\u3164}
-fail hangul-half-width-filler   {\uFFA0}
-fail hangul-jamo-filler         {\u115F\u1160}
-fail private-use                '\uE000\uF8FF'
-fail private-use-plane-15       '\U000F0001'
-fail private-use-plane-16       '\U0010FFFD'
-fail tags                       a\U000E0041\U000E0042
-fail tags-after-flag            \U0001F3F4\U000E0068\U000E0069\U000E007F
-fail joiners-in-a-row           a\u200C\u200D
-fail selectors-in-a-row         a\uFE00\U000E0101\uFE0F
-fail selectors-in-kanji         \u845B\U000E0100\U000E0101
-fail selector-after-ascii       e\U000E0100v\U000E0101
-fail selector-joiner-in-turn    \u845B\U000E0100\u200D\U000E0101\u200D
+fail non-joiners-in-a-row       \u3042\u200C\u200C
+fail joiners-in-a-row           \u3042\u200D\u200D
+fail first-selectors-in-a-row   \u3042\uFE00\uFE00
+fail last-selectors-in-a-row    \u3042\uFE0F\uFE0F
+fail first-supplement-in-a-row  \u3042\U000E0100\U000E0100
+fail last-supplement-in-a-row   \u3042\U000E01EF\U000E01EF
+fail selector-joiner-selector   \u3042\uFE00\u200C\uFE0F
+fail supplement-joiner-mix      \u3042\U000E0100\u200D\U000E01EF
+fail joiner-in-a-name           a\u200D
+fail non-joiner-in-a-name       a\u200C
+fail first-selector-after-ascii !\uFE00
+fail last-selector-after-ascii  ~\uFE0E
+fail supplement-after-ascii     e\U000E0100
+fail last-supplement-after-ascii e\U000E01EF
 fail not-utf-8                  \xFF\u202E
 
 pass ascii                      hello
@@ -73,10 +75,13 @@ pass rainbow-flag               \U0001F3F3\uFE0F\u200D\U0001F308
 pass persian-non-joiner         \u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645
 pass empty
 
-# Not hidden text, but found. The three flags are made of tags.
+# Found although they hide nothing
 fail flag-of-england            \U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F
+fail right-to-left-mark-in-hebrew \u05E9C++\u200F\u05E9
 
 miss selector-after-each-kanji  \u845B\U000E0100\u845B\U000E0101
+miss soft-hyphen                a\u00ADb
+miss byte-order-mark            a\uFEFFb
 miss spaces-and-tabs            a\x20\t\x20\t
 miss nul-byte                   \x00\u202E
 miss encoded-code               eval(atob("YWxlcnQoMSk="))

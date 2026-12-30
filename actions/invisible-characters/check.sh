@@ -21,8 +21,9 @@ rules=(
   -e '[\x{FE00}-\x{FE0F}\x{E0100}-\x{E01EF}]{2,}'
   # The two mixed. A selector and a joiner in a row is normal in emoji
   -e '[\x{200C}\x{200D}\x{FE00}-\x{FE0F}\x{E0100}-\x{E01EF}]{3,}'
-  # A variation selector after ASCII, except U+FE0F, which keycap emoji use
-  -e '[\x{21}-\x{7E}][\x{FE00}-\x{FE0E}\x{E0100}-\x{E01EF}]'
+  # Either one after ASCII, where it can make two names look the same. U+FE0F
+  # is left out because keycap emoji use it
+  -e '[\x{21}-\x{7E}][\x{200C}\x{200D}\x{FE00}-\x{FE0E}\x{E0100}-\x{E01EF}]'
 )
 
 # -I skips binary files. Reading attributes from the empty tree keeps a

@@ -1,6 +1,6 @@
 # invisible-characters
 
-Fails when a tracked text file holds invisible characters that can hide code from a reader, such as bidirectional controls, zero-width characters and runs of variation selectors.
+Fails when a tracked text file holds invisible characters that can hide code from a reader, such as bidirectional controls, zero-width spaces and runs of variation selectors.
 
 ```yaml
 steps:
@@ -10,6 +10,7 @@ steps:
 
 - Needs a Linux runner and a checkout. It is one `git grep`, with nothing to install.
 - [check.sh](check.sh) holds the rules, and [test.sh](test.sh) an example of each, including what is known to get through.
+- It also finds directional marks in Arabic and Hebrew text, and the flags of England, Scotland and Wales, which hide nothing.
 
 ## Changing a rule
 
